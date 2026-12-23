@@ -124,6 +124,9 @@ tabBtns.forEach(btn => {
     btn.classList.add('active');
 
     const targetId = btn.getAttribute('data-target');
+    if (typeof speechRecognizer !== 'undefined' && speechRecognizer.isListening()) {
+      speechRecognizer.stop();
+    }
     views.forEach(view => {
       const isActive = view.id === targetId;
       view.classList.toggle('active', isActive);
@@ -137,6 +140,10 @@ updateHeader('tab-tarefas');
 // --- TAB 1: TAREFAS (Brain Dump) ---
 
 const taskInput = document.getElementById('task-input');
+const voiceTaskBtn = document.getElementById('voice-task-btn');
+const taskVoiceStatus = document.getElementById('task-voice-status');
+const taskVoiceTranscriptEl = document.getElementById('task-voice-transcript');
+const taskVoiceStopBtn = document.getElementById('task-voice-stop-btn');
 const addTaskBtn = document.getElementById('add-task-btn');
 const taskListPending = document.getElementById('task-list-pending');
 const taskListCompleted = document.getElementById('task-list-completed');
@@ -210,21 +217,31 @@ function analyzeTaskText(text) {
   return '';
 }
 
-function addTask() {
-  const text = taskInput.value.trim();
-  if (!text) return;
+function createTaskFromText(rawText, { capitalize = false } = {}) {
+  let text = String(rawText || '').trim();
+  if (!text) return null;
+  if (capitalize) {
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+  }
 
-  STATE.tasks.push({
+  const newTask = {
     id: Date.now() + Math.floor(Math.random() * 1000),
     text,
     completed: false,
     tag: analyzeTaskText(text)
-  });
+  };
 
+  STATE.tasks.push(newTask);
   saveState('tasks');
   renderTasks();
-  taskInput.value = '';
   audioEngine.play('add');
+  return newTask;
+}
+
+function addTask() {
+  const created = createTaskFromText(taskInput.value);
+  if (!created) return;
+  taskInput.value = '';
 }
 
 function handleTaskListClick(e) {
@@ -935,6 +952,13 @@ categoryModal.addEventListener('click', e => {
 // --- DITADO POR VOZ (Web Speech API - pt-BR) ---
 
 const speechRecognizer = createSpeechRecognizer();
+let activeVoiceTarget = null; // null | 'task' | 'shopping'
+
+function setTaskVoiceUIRecording(recording, transcriptText = 'Ouvindo...') {
+  voiceTaskBtn.classList.toggle('recording', recording);
+  taskVoiceStatus.classList.toggle('hidden', !recording);
+  taskVoiceTranscriptEl.textContent = transcriptText;
+}
 
 function setVoiceUIRecording(recording, transcriptText = 'Ouvindo...') {
   voiceShoppingBtn.classList.toggle('recording', recording);
@@ -942,16 +966,61 @@ function setVoiceUIRecording(recording, transcriptText = 'Ouvindo...') {
   voiceTranscriptEl.textContent = transcriptText;
 }
 
+voiceTaskBtn.addEventListener('click', () => {
+  if (!speechRecognizer.isSupported()) {
+    showToast('Ditado por voz não suportado neste navegador. Use Chrome, Edge ou Safari.');
+    return;
+  }
+
+  if (speechRecognizer.isListening() && activeVoiceTarget === 'task') {
+    speechRecognizer.stop();
+    return;
+  }
+
+  activeVoiceTarget = 'task';
+  setVoiceUIRecording(false);
+
+  speechRecognizer.start({
+    onStart: () => {
+      setTaskVoiceUIRecording(true, 'Ouvindo... fale a tarefa');
+    },
+    onInterim: text => {
+      taskVoiceTranscriptEl.textContent = text;
+    },
+    onFinal: transcript => {
+      const created = createTaskFromText(transcript, { capitalize: true });
+      if (created) {
+        const tagSuffix = created.tag ? ` (${created.tag})` : '';
+        showToast(`Tarefa adicionada: ${created.text}${tagSuffix}`);
+      }
+    },
+    onError: msg => {
+      showToast(msg);
+    },
+    onEnd: () => {
+      setTaskVoiceUIRecording(false);
+      if (activeVoiceTarget === 'task') activeVoiceTarget = null;
+    }
+  });
+});
+
+taskVoiceStopBtn.addEventListener('click', () => {
+  speechRecognizer.stop();
+});
+
 voiceShoppingBtn.addEventListener('click', () => {
   if (!speechRecognizer.isSupported()) {
     showToast('Ditado por voz não suportado neste navegador. Use Chrome, Edge ou Safari.');
     return;
   }
 
-  if (speechRecognizer.isListening()) {
+  if (speechRecognizer.isListening() && activeVoiceTarget === 'shopping') {
     speechRecognizer.stop();
     return;
   }
+
+  activeVoiceTarget = 'shopping';
+  setTaskVoiceUIRecording(false);
 
   speechRecognizer.start({
     onStart: () => {
@@ -983,6 +1052,7 @@ voiceShoppingBtn.addEventListener('click', () => {
     },
     onEnd: () => {
       setVoiceUIRecording(false);
+      if (activeVoiceTarget === 'shopping') activeVoiceTarget = null;
     }
   });
 });
