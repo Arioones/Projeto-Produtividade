@@ -991,11 +991,29 @@ voiceStopBtn.addEventListener('click', () => {
   speechRecognizer.stop();
 });
 
+// Desbloqueia Web Audio API na primeira interação do usuário
+['pointerdown', 'keydown'].forEach(ev => {
+  window.addEventListener(ev, () => audioEngine.unlock(), { once: true });
+});
+
 // --- PWA Service Worker Registration ---
 if ('serviceWorker' in navigator) {
+  let reloading = false;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) {
+      reloading = true;
+      window.location.reload();
+    }
+  });
+
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js')
-      .then(reg => console.log('Service Worker registrado:', reg))
+      .then(reg => {
+        console.log('Service Worker registrado:', reg);
+        reg.update().catch(() => {});
+      })
       .catch(err => console.log('Falha ao registrar o Service Worker:', err));
   });
 }

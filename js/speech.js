@@ -20,6 +20,8 @@ export function createSpeechRecognizer() {
   let recognition = null;
   let listening = false;
   let finalTranscript = '';
+  let latestTranscript = '';
+  let hadError = false;
 
   return {
     isSupported() {
@@ -45,6 +47,9 @@ export function createSpeechRecognizer() {
       }
 
       finalTranscript = '';
+      latestTranscript = '';
+      hadError = false;
+
       recognition = new SpeechRecognitionCtor();
       recognition.lang = 'pt-BR';
       recognition.interimResults = true;
@@ -57,21 +62,25 @@ export function createSpeechRecognizer() {
       };
 
       recognition.onresult = event => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        let finalPart = '';
+        let interimPart = '';
+        for (let i = 0; i < event.results.length; i++) {
           const result = event.results[i];
-          const text = result[0]?.transcript || '';
+          const text = (result[0]?.transcript || '').trim();
+          if (!text) continue;
           if (result.isFinal) {
-            finalTranscript += (finalTranscript ? ' ' : '') + text.trim();
+            finalPart += (finalPart ? ' ' : '') + text;
           } else {
-            interim += text;
+            interimPart += (interimPart ? ' ' : '') + text;
           }
         }
-        const combined = [finalTranscript, interim.trim()].filter(Boolean).join(' ');
-        if (combined) onInterim?.(combined);
+        finalTranscript = finalPart;
+        latestTranscript = [finalPart, interimPart].filter(Boolean).join(' ');
+        if (latestTranscript) onInterim?.(latestTranscript);
       };
 
       recognition.onerror = event => {
+        hadError = true;
         const msg = Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, event.error)
           ? ERROR_MESSAGES[event.error]
           : 'Erro ao capturar áudio. Tente novamente.';
@@ -80,10 +89,13 @@ export function createSpeechRecognizer() {
 
       recognition.onend = () => {
         listening = false;
-        const transcript = finalTranscript.trim();
+        const transcript = (finalTranscript || latestTranscript).trim();
+        const endedWithError = hadError;
         recognition = null;
         if (transcript) {
           onFinal?.(transcript);
+        } else if (!endedWithError) {
+          onError?.('Não consegui entender o áudio. Fale mais perto do microfone e tente novamente.');
         }
         onEnd?.(transcript);
       };

@@ -106,14 +106,14 @@ function loadAudio() {
   const defaults = {
     muted: false,
     ambientSound: null,
-    ambientVolume: 0.35
+    ambientVolume: 0.55
   };
   const raw = readStorage(STORAGE_KEYS.audio, null);
   if (!raw || typeof raw !== 'object') return defaults;
 
   const volume = Number.isFinite(raw.ambientVolume)
-    ? Math.min(0.8, Math.max(0.05, raw.ambientVolume))
-    : 0.35;
+    ? Math.min(1.0, Math.max(0.1, raw.ambientVolume))
+    : 0.55;
 
   const validSounds = new Set(['rain', 'brown', 'fireplace']);
   return {
