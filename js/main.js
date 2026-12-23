@@ -97,7 +97,6 @@ soundToggleBtn.addEventListener('click', () => {
   const nextMuted = !STATE.audio.muted;
   audioEngine.setMuted(nextMuted);
   updateSoundToggleUI();
-  updateAmbientButtonsUI();
   if (!nextMuted) {
     audioEngine.play('add');
     showToast('Sons ativados');
@@ -285,7 +284,7 @@ taskInput.addEventListener('keypress', e => {
   if (e.key === 'Enter') addTask();
 });
 
-// --- TAB 2: FOCO (Pomodoro com Timestamp Real + Sons Procedurais) ---
+// --- TAB 2: FOCO (Pomodoro com Timestamp Real) ---
 
 const timerProgress = document.getElementById('timer-progress');
 const timeDisplay = document.getElementById('time-display');
@@ -294,9 +293,6 @@ const btnFocoPause = document.getElementById('foco-pause-btn');
 const btnFocoReset = document.getElementById('foco-reset-btn');
 const checkboxContinuous = document.getElementById('continuous-mode');
 const modePills = document.querySelectorAll('.mode-pill');
-const ambientBtns = document.querySelectorAll('.ambient-btn');
-const ambientVolumeWrap = document.getElementById('ambient-volume-wrap');
-const ambientVolumeInput = document.getElementById('ambient-volume');
 
 const circleCircumference = 2 * Math.PI * 130; // r=130
 timerProgress.style.strokeDasharray = `${circleCircumference} ${circleCircumference}`;
@@ -390,10 +386,6 @@ function timerTick() {
       startTimer();
     } else {
       STATE.pomodoro.timeLeft = 0;
-      if (audioEngine.getActiveAmbient()) {
-        audioEngine.stopAmbient(false);
-        updateAmbientButtonsUI();
-      }
       showToast(finishedMode === 'foco' ? 'Foco concluído! Bom descanso.' : 'Pausa finalizada!');
       saveState('pomodoro');
       updateTimerDisplay();
@@ -422,10 +414,6 @@ function pauseTimer(playSoundFlag = true) {
   clearTimerInterval();
   STATE.pomodoro.isRunning = false;
   STATE.pomodoro.endTimestamp = null;
-  if (audioEngine.getActiveAmbient()) {
-    audioEngine.stopAmbient(false);
-    updateAmbientButtonsUI();
-  }
   if (playSoundFlag) audioEngine.play('timerPause');
   updateTimerDisplay();
   saveState('pomodoro');
@@ -484,43 +472,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && STATE.pomodoro.isRunning) {
     timerTick();
   }
-});
-
-// Controles de Som Ambiente
-function updateAmbientButtonsUI() {
-  const activeSound = audioEngine.getActiveAmbient();
-  ambientBtns.forEach(btn => {
-    const isActive = btn.dataset.sound === activeSound;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-pressed', String(isActive));
-  });
-  ambientVolumeWrap.classList.toggle('hidden', !activeSound);
-}
-
-ambientBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    const soundType = btn.dataset.sound;
-    if (audioEngine.getActiveAmbient() === soundType) {
-      audioEngine.stopAmbient(false);
-      STATE.audio.ambientSound = null;
-      saveState('audio');
-    } else {
-      if (STATE.audio.muted) {
-        audioEngine.setMuted(false);
-        updateSoundToggleUI();
-        showToast('Sons reativados para reproduzir o ambiente');
-      }
-      STATE.audio.ambientSound = soundType;
-      saveState('audio');
-      audioEngine.startAmbient(soundType);
-    }
-    updateAmbientButtonsUI();
-  });
-});
-
-ambientVolumeInput.value = String(STATE.audio.ambientVolume);
-ambientVolumeInput.addEventListener('input', e => {
-  audioEngine.setAmbientVolume(parseFloat(e.target.value));
 });
 
 // --- TAB 3: COMPRAS (Inteligente + WhatsApp + Voz + Aprendizado) ---
@@ -1113,7 +1064,6 @@ function init() {
   }
 
   updateTimerDisplay();
-  updateAmbientButtonsUI();
 }
 
 init();

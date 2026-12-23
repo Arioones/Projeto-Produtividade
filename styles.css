@@ -577,67 +577,6 @@ select {
   height: 16px;
 }
 
-/* Ambient Sound Panel */
-.ambient-panel {
-  width: 100%;
-  max-width: 320px;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--bg-tertiary);
-  border-radius: var(--border-radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  text-align: left;
-}
-
-.ambient-title {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  letter-spacing: 1px;
-}
-
-.ambient-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.ambient-btn {
-  background-color: var(--bg-primary);
-  border: 1px solid var(--bg-tertiary);
-  border-radius: var(--border-radius-sm);
-  padding: 10px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 500;
-  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
-}
-
-.ambient-btn.active {
-  border-color: var(--accent-green);
-  background-color: rgba(122, 156, 123, 0.14);
-  color: var(--accent-green);
-}
-
-.ambient-volume {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-secondary);
-}
-
-.ambient-volume input[type="range"] {
-  flex: 1;
-  accent-color: var(--accent-green);
-  cursor: pointer;
-}
-
 /* --- TAB COMPRAS --- */
 .shopping-quick-actions {
   display: flex;

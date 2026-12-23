@@ -104,22 +104,13 @@ function loadPomodoro() {
 
 function loadAudio() {
   const defaults = {
-    muted: false,
-    ambientSound: null,
-    ambientVolume: 0.55
+    muted: false
   };
   const raw = readStorage(STORAGE_KEYS.audio, null);
   if (!raw || typeof raw !== 'object') return defaults;
 
-  const volume = Number.isFinite(raw.ambientVolume)
-    ? Math.min(1.0, Math.max(0.1, raw.ambientVolume))
-    : 0.55;
-
-  const validSounds = new Set(['rain', 'brown', 'fireplace']);
   return {
-    muted: Boolean(raw.muted),
-    ambientSound: validSounds.has(raw.ambientSound) ? raw.ambientSound : null,
-    ambientVolume: volume
+    muted: Boolean(raw.muted)
   };
 }
 
