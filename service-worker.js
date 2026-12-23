@@ -1,19 +1,23 @@
-const CACHE_NAME = 'fr-pwa-cache-v1';
+const CACHE_NAME = 'fr-pwa-cache-v3';
 const urlsToCache = [
     './',
     './index.html',
     './styles.css',
-    './app.js',
-    './manifest.json'
+    './manifest.json',
+    './js/main.js',
+    './js/state.js',
+    './js/audio.js',
+    './js/shopping-parser.js',
+    './js/speech.js'
 ];
 
 // O Service Worker intercepta requisições de rede para permitir funcionamento offline.
 // No evento de instalação, abrimos o cache e adicionamos os arquivos essenciais.
 self.addEventListener('install', event => {
+    self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then(cache => {
-                console.log('Opened cache');
                 return cache.addAll(urlsToCache);
             })
     );
@@ -22,10 +26,10 @@ self.addEventListener('install', event => {
 // Interceptamos as requisições. Retornamos a versão do cache se disponível,
 // caso contrário, fazemos a requisição para a rede.
 self.addEventListener('fetch', event => {
+    if (event.request.method !== 'GET') return;
     event.respondWith(
         caches.match(event.request)
             .then(response => {
-                // Cache hit - return response
                 if (response) {
                     return response;
                 }
@@ -46,6 +50,6 @@ self.addEventListener('activate', event => {
                     }
                 })
             );
-        })
+        }).then(() => self.clients.claim())
     );
 });
